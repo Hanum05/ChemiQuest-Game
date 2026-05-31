@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChemiQuest - Platform Gamifikasi Kimia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome untuk Ikon Visual -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 untuk Gamifikasi Feedback -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        'chem-blue': '#2563eb',
+                        'chem-teal': '#0d9488',
+                        'chem-purple': '#7c3aed',
+                        'chem-dark': '#0f172a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        .card-container {
+            perspective: 1000px;
+            min-height: 400px;
+        }
+
+        .card-inner {
+            transition: transform 0.6s, opacity 0.5s;
+            transform-style: preserve-3d;
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Styling for Chemical Formulas */
+        .formula sub {
+            font-size: 0.75em;
+            bottom: -0.25em;
+        }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Navbar -->
+    <nav class="bg-chem-dark text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2 text-xl font-bold">
+                <i class="fa-solid fa-flask text-chem-teal"></i>
+                <span>ChemiQuest</span>
+            </div>
+            <div id="score-display" class="hidden font-semibold bg-white/20 px-4 py-1 rounded-full">
+                Skor: <span id="score">0</span> XP
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-center justify-center p-4">
+        
+        <!-- Screen 1: Start Screen -->
+        <div id="start-screen" class="max-w-2xl w-full bg-white rounded-2xl shadow-xl p-8 text-center animate-pop-in border-t-4 border-chem-blue">
+            <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 text-chem-blue text-4xl shadow-inner">
+                <i class="fa-solid fa-atom fa-spin-pulse"></i>
+            </div>
+            <h1 class="text-3xl font-bold mb-4 text-chem-dark">Selamat Datang di ChemiQuest!</h1>
+            <p class="text-gray-600 mb-6 leading-relaxed">
+                Platform pembelajaran gamifikasi berbasis <strong>Visual Learning Cards</strong>. 
+                Selesaikan misi kimia di dunia nyata dengan menguatkan literasi visual dan pemaknaan representasi kimia (Makroskopis, Mikroskopis, Simbolik).
+            </p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-sm text-left">
+                <div class="bg-red-50 p-4 rounded-lg border border-red-100">
+                    <i class="fa-solid fa-map-location-dot text-red-500 mb-2 text-xl"></i>
+                    <h3 class="font-bold text-red-700">Mission Card</h3>
+                    <p class="text-red-600/80">Pahami konteks masalah nyata.</p>
+                </div>
+                <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                    <i class="fa-solid fa-microscope text-blue-500 mb-2 text-xl"></i>
+                    <h3 class="font-bold text-blue-700">Instruction Card</h3>
+                    <p class="text-blue-600/80">Visualisasi konsep makro & mikro.</p>
+                </div>
+                <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                    <i class="fa-solid fa-pen-ruler text-green-500 mb-2 text-xl"></i>
+                    <h3 class="font-bold text-green-700">Step-by-Step</h3>
+                    <p class="text-green-600/80">Pecahkan representasi simbolik.</p>
+                </div>
+            </div>
+            <button onclick="startGame()" class="bg-chem-blue hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-transform transform hover:scale-105 shadow-lg flex items-center justify-center gap-2 mx-auto w-full md:w-auto">
+                <i class="fa-solid fa-play"></i> Mulai Petualangan
+            </button>
+            <p class="text-xs text-gray-400 mt-6">Karya: Aulia Rahma Hanum - HARDIKNAS 2026</p>
+        </div>
+
+        <!-- Screen 2: Game Screen -->
+        <div id="game-screen" class="max-w-3xl w-full hidden">
+            <!-- Progress Bar -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm font-semibold text-gray-600 mb-2">
+                    <span id="level-title">Misi 1 / 3</span>
+                    <span id="phase-title" class="text-chem-blue">Mission Card</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-chem-teal h-2.5 rounded-full transition-all duration-500" style="width: 33%"></div>
+                </div>
+            </div>
+
+            <!-- Dynamic Card Area -->
+            <div class="card-container relative w-full flex flex-col items-center">
+                <!-- Card Element -->
+                <div id="active-card" class="bg-white w-full rounded-2xl shadow-xl p-6 md:p-8 border-t-8 border-red-500 animate-pop-in">
+                    
+                    <div class="flex items-center gap-4 mb-6 pb-4 border-b">
+                        <div id="card-icon" class="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center text-red-500 text-2xl shrink-0">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                        <div>
+                            <h2 id="card-type-label" class="text-sm font-bold text-red-500 uppercase tracking-wider">Mission Card</h2>
+                            <h3 id="card-headline" class="text-xl font-bold text-gray-800">Judul Kasus</h3>
+                        </div>
+                    </div>
+
+                    <div id="card-content" class="text-gray-700 text-lg leading-relaxed mb-8 min-h-[120px]">
+                        Isi deskripsi kartu akan muncul di sini.
+                    </div>
+
+                    <!-- Options Area (Only visible on Step-by-Step phase) -->
+                    <div id="options-area" class="hidden flex-col gap-3 mb-6">
+                        <!-- Options will be injected via JS -->
+                    </div>
+
+                    <div class="flex justify-end mt-4">
+                        <button id="btn-next" onclick="nextPhase()" class="bg-gray-800 hover:bg-black text-white font-semibold py-2 px-6 rounded-lg transition shadow-md flex items-center gap-2">
+                            Lanjut <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 3: Result Screen -->
+        <div id="result-screen" class="max-w-2xl w-full bg-white rounded-2xl shadow-xl p-8 text-center hidden animate-pop-in border-t-4 border-chem-purple">
+            <div class="w-24 h-24 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6 text-chem-purple text-5xl shadow-inner">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            <h1 class="text-3xl font-bold mb-2 text-chem-dark">Petualangan Selesai!</h1>
+            <p class="text-gray-600 mb-6">Kamu telah berhasil mengintegrasikan representasi makroskopis, mikroskopis, dan simbolik.</p>
+            
+            <div class="bg-gray-50 rounded-xl p-6 mb-8 border border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-500 uppercase tracking-wide mb-2">Total XP Diperoleh</h3>
+                <p id="final-score" class="text-5xl font-bold text-chem-teal">0</p>
+            </div>
+
+            <button onclick="location.reload()" class="bg-chem-purple hover:bg-purple-700 text-white font-bold py-3 px-8 rounded-full transition-transform transform hover:scale-105 shadow-lg w-full md:w-auto">
+                <i class="fa-solid fa-rotate-right mr-2"></i> Mainkan Ulang
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Game Logic -->
+    <script>
+        // Database Misi Pembelajaran Kimia
+        const levels = [
+            {
+                title: "Peristiwa Perkaratan Logam",
+                mission: "Andi mendapati sepeda kesayangannya muncul bercak merah kecoklatan dan keropos setelah beberapa minggu dibiarkan di luar rumah dan sering kehujanan. Apa yang terjadi pada logam tersebut?",
+                missionIcon: "fa-bicycle",
+                instruction: "<strong>Representasi Makroskopis:</strong> Logam besi yang mengkilap berubah menjadi rapuh dan kemerahan.<br><br><strong>Representasi Mikroskopis:</strong> Atom-atom Besi (Fe) bereaksi dengan molekul Oksigen (O<sub>2</sub>) dari udara, dibantu oleh air, membentuk molekul baru yaitu Besi(III) Oksida.",
+                instructionIcon: "fa-magnifying-glass",
+                question: "Susunlah <strong>Representasi Simbolik</strong> (Persamaan Reaksi) yang paling tepat untuk mewakili peristiwa pembentukan karat tersebut!",
+                options: [
+                    "Fe<sub>(s)</sub> + O<sub>2(g)</sub> &rarr; FeO<sub>2(s)</sub>",
+                    "4Fe<sub>(s)</sub> + 3O<sub>2(g)</sub> &rarr; 2Fe<sub>2</sub>O<sub>3(s)</sub>",
+                    "2Fe<sub>(s)</sub> + 2O<sub>2(g)</sub> &rarr; 2FeO<sub>(s)</sub>"
+                ],
+                correctAnswer: 1, // Index 1 is correct
+                explanation: "Karat besi adalah senyawa Besi(III) Oksida (Fe2O3). Reaksi yang setara adalah 4 atom Fe bereaksi dengan 3 molekul O2 menghasilkan 2 molekul Fe2O3."
+            },
+            {
+                title: "Rahasia Obat Maag",
+                mission: "Budi merasa lambungnya sangat perih (asam lambung naik). Ia kemudian meminum tablet antasida yang mengandung senyawa Magnesium Hidroksida. Beberapa saat kemudian, rasa perihnya mereda.",
+                missionIcon: "fa-pills",
+                instruction: "<strong>Representasi Makroskopis:</strong> Gejala perih hilang karena kelebihan asam netral.<br><br><strong>Representasi Mikroskopis:</strong> Asam lambung mengandung ion Hidrogen Klorida (HCl). Obat maag bersifat basa mengandung Magnesium Hidroksida (Mg(OH)<sub>2</sub>). Keduanya bereaksi membentuk garam netral dan molekul air.",
+                instructionIcon: "fa-vial-virus",
+                question: "Pilih <strong>Representasi Simbolik</strong> reaksi netralisasi asam lambung yang benar berdasarkan aturan penyetaraan reaksi!",
+                options: [
+                    "Mg(OH)<sub>2(aq)</sub> + 2HCl<sub>(aq)</sub> &rarr; MgCl<sub>2(aq)</sub> + 2H<sub>2</sub>O<sub>(l)</sub>",
+                    "Mg(OH)<sub>2(aq)</sub> + HCl<sub>(aq)</sub> &rarr; MgCl<sub>(aq)</sub> + H<sub>2</sub>O<sub>(l)</sub>",
+                    "Mg(OH)<sub>(aq)</sub> + 2HCl<sub>(aq)</sub> &rarr; MgCl<sub>2(aq)</sub> + H<sub>2</sub>O<sub>(l)</sub>"
+                ],
+                correctAnswer: 0,
+                explanation: "Reaksi asam kuat (HCl) dan basa kuat (Mg(OH)2) menghasilkan garam (MgCl2) dan air (H2O). Koefisien harus disetarakan agar jumlah atom kiri = kanan."
+            },
+            {
+                title: "Pembakaran Sempurna Kompor Gas",
+                mission: "Ibu sedang memasak menggunakan kompor gas LPG. Kompor tersebut mengeluarkan nyala api biru yang panas, yang berasal dari pembakaran gas Propana (C<sub>3</sub>H<sub>8</sub>).",
+                missionIcon: "fa-fire-burner",
+                instruction: "<strong>Representasi Makroskopis:</strong> Timbul panas dan api biru tanpa jelaga (asap hitam).<br><br><strong>Representasi Mikroskopis:</strong> Molekul Propana (C<sub>3</sub>H<sub>8</sub>) bereaksi cepat dengan Gas Oksigen (O<sub>2</sub>) berlebih di udara menghasilkan Karbon Dioksida (CO<sub>2</sub>) dan Uap Air (H<sub>2</sub>O).",
+                instructionIcon: "fa-fire-flame-curved",
+                question: "Identifikasi <strong>Representasi Simbolik</strong> dari reaksi pembakaran sempurna gas propana berikut ini yang telah disetarakan!",
+                options: [
+                    "C<sub>3</sub>H<sub>8(g)</sub> + O<sub>2(g)</sub> &rarr; CO<sub>2(g)</sub> + H<sub>2</sub>O<sub>(g)</sub>",
+                    "C<sub>3</sub>H<sub>8(g)</sub> + 3O<sub>2(g)</sub> &rarr; 3CO<sub>2(g)</sub> + 4H<sub>2</sub>O<sub>(g)</sub>",
+                    "C<sub>3</sub>H<sub>8(g)</sub> + 5O<sub>2(g)</sub> &rarr; 3CO<sub>2(g)</sub> + 4H<sub>2</sub>O<sub>(g)</sub>"
+                ],
+                correctAnswer: 2,
+                explanation: "Untuk menyetarakan C3H8, kita butuh 3 CO2 (untuk 3 atom C) dan 4 H2O (untuk 8 atom H). Total atom O di kanan adalah (3x2) + (4x1) = 10. Maka butuh 5 O2 di kiri."
+            }
+        ];
+
+        let currentLevel = 0;
+        let currentPhase = 0; // 0: Mission, 1: Instruction, 2: Step-by-step
+        let score = 0;
+
+        // UI Elements
+        const elStartScreen = document.getElementById('start-screen');
+        const elGameScreen = document.getElementById('game-screen');
+        const elResultScreen = document.getElementById('result-screen');
+        const elScoreDisplay = document.getElementById('score-display');
+        const elScore = document.getElementById('score');
+        
+        const cardActive = document.getElementById('active-card');
+        const cardTypeLabel = document.getElementById('card-type-label');
+        const cardHeadline = document.getElementById('card-headline');
+        const cardContent = document.getElementById('card-content');
+        const cardIcon = document.getElementById('card-icon');
+        const optionsArea = document.getElementById('options-area');
+        const btnNext = document.getElementById('btn-next');
+        const progressBar = document.getElementById('progress-bar');
+        const phaseTitle = document.getElementById('phase-title');
+        const levelTitle = document.getElementById('level-title');
+
+        function startGame() {
+            elStartScreen.classList.add('hidden');
+            elGameScreen.classList.remove('hidden');
+            elScoreDisplay.classList.remove('hidden');
+            loadCardContent();
+        }
+
+        function triggerCardAnimation() {
+            cardActive.classList.remove('animate-pop-in');
+            void cardActive.offsetWidth; // trigger reflow
+            cardActive.classList.add('animate-pop-in');
+        }
+
+        function loadCardContent() {
+            const levelData = levels[currentLevel];
+            levelTitle.innerText = `Misi ${currentLevel + 1} / ${levels.length}`;
+            triggerCardAnimation();
+            optionsArea.innerHTML = ''; // Clear options
+            
+            // Reset Button states
+            btnNext.classList.remove('hidden');
+            optionsArea.classList.add('hidden');
+
+            if (currentPhase === 0) {
+                // MISSION CARD
+                updateCardStyle('red', 'Mission Card', levelData.title, levelData.missionIcon);
+                cardContent.innerHTML = levelData.mission;
+                phaseTitle.innerText = "1. Tahap Kontekstual";
+                progressBar.style.width = "33%";
+                progressBar.className = "bg-red-500 h-2.5 rounded-full transition-all duration-500";
+                
+            } else if (currentPhase === 1) {
+                // INSTRUCTION CARD
+                updateCardStyle('blue', 'Instruction Card', 'Analisis Fenomena', levelData.instructionIcon);
+                cardContent.innerHTML = levelData.instruction;
+                phaseTitle.innerText = "2. Literasi Visual (Makro & Mikro)";
+                progressBar.style.width = "66%";
+                progressBar.className = "bg-blue-500 h-2.5 rounded-full transition-all duration-500";
+
+            } else if (currentPhase === 2) {
+                // STEP-BY-STEP CARD (Quiz)
+                updateCardStyle('green', 'Step-by-Step Card', 'Tantangan Simbolik', 'fa-pen-to-square');
+                cardContent.innerHTML = levelData.question;
+                phaseTitle.innerText = "3. Pemaknaan Simbolik";
+                progressBar.style.width = "100%";
+                progressBar.className = "bg-green-500 h-2.5 rounded-full transition-all duration-500";
+                
+                // Hide next button, show options
+                btnNext.classList.add('hidden');
+                optionsArea.classList.remove('hidden');
+                
+                levelData.options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-green-500 hover:bg-green-50 transition formula text-lg";
+                    btn.innerHTML = `<span class="inline-block w-6 font-bold text-gray-400">${String.fromCharCode(65 + index)}.</span> ${opt}`;
+                    btn.onclick = () => checkAnswer(index, btn);
+                    optionsArea.appendChild(btn);
+                });
+            }
+        }
+
+        function updateCardStyle(color, label, title, icon) {
+            // Remove all border colors
+            cardActive.classList.remove('border-red-500', 'border-blue-500', 'border-green-500');
+            // Remove all icon background/text colors
+            cardIcon.className = `w-16 h-16 rounded-full flex items-center justify-center text-2xl shrink-0`;
+            cardTypeLabel.className = `text-sm font-bold uppercase tracking-wider mb-1`;
+
+            if(color === 'red') {
+                cardActive.classList.add('border-red-500');
+                cardIcon.classList.add('bg-red-100', 'text-red-500');
+                cardTypeLabel.classList.add('text-red-500');
+            } else if(color === 'blue') {
+                cardActive.classList.add('border-blue-500');
+                cardIcon.classList.add('bg-blue-100', 'text-blue-500');
+                cardTypeLabel.classList.add('text-blue-500');
+            } else if(color === 'green') {
+                cardActive.classList.add('border-green-500');
+                cardIcon.classList.add('bg-green-100', 'text-green-500');
+                cardTypeLabel.classList.add('text-green-500');
+            }
+
+            cardTypeLabel.innerText = label;
+            cardHeadline.innerText = title;
+            cardIcon.innerHTML = `<i class="fa-solid ${icon}"></i>`;
+        }
+
+        function nextPhase() {
+            if (currentPhase < 2) {
+                currentPhase++;
+                loadCardContent();
+            }
+        }
+
+        function checkAnswer(selectedIndex, btnElement) {
+            const levelData = levels[currentLevel];
+            const buttons = optionsArea.querySelectorAll('button');
+            
+            // Disable all buttons after click
+            buttons.forEach(b => b.disabled = true);
+
+            if (selectedIndex === levelData.correctAnswer) {
+                // Correct
+                btnElement.classList.replace('border-gray-200', 'border-green-500');
+                btnElement.classList.replace('hover:bg-green-50', 'bg-green-100');
+                
+                score += 100;
+                elScore.innerText = score;
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Luar Biasa!',
+                    html: `Representasi Simbolik Tepat.<br><br><span class="text-sm text-gray-600">${levelData.explanation}</span>`,
+                    confirmButtonText: 'Lanjutkan',
+                    confirmButtonColor: '#0d9488'
+                }).then(() => {
+                    advanceLevel();
+                });
+
+            } else {
+                // Wrong
+                btnElement.classList.replace('border-gray-200', 'border-red-500');
+                btnElement.classList.replace('hover:bg-green-50', 'bg-red-100');
+                
+                // Highlight correct answer
+                buttons[levelData.correctAnswer].classList.replace('border-gray-200', 'border-green-500');
+                buttons[levelData.correctAnswer].classList.add('bg-green-100');
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Kurang Tepat',
+                    html: `Mari pelajari lagi.<br><br><span class="text-sm text-gray-600">${levelData.explanation}</span>`,
+                    confirmButtonText: 'Misi Selanjutnya',
+                    confirmButtonColor: '#2563eb'
+                }).then(() => {
+                    advanceLevel();
+                });
+            }
+        }
+
+        function advanceLevel() {
+            if (currentLevel < levels.length - 1) {
+                currentLevel++;
+                currentPhase = 0;
+                loadCardContent();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            elGameScreen.classList.add('hidden');
+            elScoreDisplay.classList.add('hidden');
+            elResultScreen.classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+        }
+    </script>
+</body>
+</html>
